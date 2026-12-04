@@ -25,7 +25,7 @@ const regionOk=!profile.state||s.region==="All India"||s.region===profile.state;
 const educationOk=!profile.education||s.level.toLowerCase().includes(profile.education.toLowerCase())||(profile.education==="Diploma"&&s.level.toLowerCase().includes("undergraduate"));
 const c=profile.community;
 const text=[s.name,s.summary,s.eligibility].join(" ").toLowerCase();
-const communityOk=c==="Any / Prefer not to say"||c==="General"||text.includes(c.toLowerCase())||(!["SC","ST","OBC","EWS","Minority community"].includes(c)&&true);
+const communityPatterns={"SC":/scheduled caste|\\bsc\\b/i,"ST":/scheduled tribe|\\bst\\b/i,"OBC":/other backward classes|\\bobc\\b/i,"EWS":/economically weaker sections|\\bews\\b/i,"Minority community":/minority/i};const communityOk=c==="Any / Prefer not to say"||c==="General"||Boolean(communityPatterns[c]?.test(text));
 return regionOk&&educationOk&&communityOk
 }),[profile]);
 const toggle=id=>setSaved(v=>v.includes(id)?v.filter(x=>x!==id):[...v,id]);
