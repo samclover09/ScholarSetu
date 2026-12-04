@@ -34,6 +34,13 @@ The matcher currently narrows the starter catalogue using region, education leve
 - Database schema has been created. Initial catalogue seeding is a separate protected action; it is not considered complete until the admin seed endpoint reports inserted/total counts.
 - No automatic deadline scraping or official source verification job is active.
 
+## Secure administrator authentication
+- Neon Managed Better Auth is enabled for the production branch with email/password and email verification codes.
+- The admin review API verifies Neon-issued JWTs against the branch JWKS and only permits the verified email configured in SCHOLARSETU_ADMIN_EMAIL.
+- The authorized admin can sign up, verify their email by OTP, sign in, and record review actions. These actions persist in PostgreSQL and are written to the audit log.
+- Public account registration is available through Neon Auth, but admin APIs deny every account except the configured, verified administrator.
+- Production SMTP currently uses Neon's shared sender; configure a dedicated SMTP provider before relying on this for a high-volume production service.
+
 ## Roadmap
 - Add verified private, NGO, institutional and emergency-aid opportunities.
 - Convert scholarship records to structured, source-backed eligibility fields.
