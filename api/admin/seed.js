@@ -1,5 +1,6 @@
 import { Pool } from "pg";
 import { scholarships } from "../../src/data.js";
+import { requireScholarSetuAdmin } from "../../lib/adminAuth.js";
 
 const pool = globalThis.__scholarSetuPool || new Pool({
   connectionString: process.env.DATABASE_URL || process.env.POSTGRES_URL,
@@ -14,10 +15,8 @@ export default async function handler(req, res) {
     res.setHeader("Allow", "POST");
     return res.status(405).json({ error: "Method not allowed" });
   }
-  if (!process.env.SCHOLARSETU_ADMIN_KEY ||
-      req.headers.authorization !== `Bearer ${process.env.SCHOLARSETU_ADMIN_KEY}`) {
-    return res.status(401).json({ error: "Unauthorized" });
-  }
+  const admin = await requireScholarSetuAdmin(req, res);
+  if (!admin) return;
   try {
     const client = await pool.connect();
     let inserted = 0;
