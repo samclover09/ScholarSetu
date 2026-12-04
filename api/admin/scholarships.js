@@ -1,4 +1,5 @@
 import { Pool } from "pg";
+import { requireScholarSetuAdmin } from "../../lib/adminAuth.js";
 
 const pool = globalThis.__scholarSetuPool || new Pool({
   connectionString: process.env.DATABASE_URL || process.env.POSTGRES_URL,
@@ -8,13 +9,9 @@ const pool = globalThis.__scholarSetuPool || new Pool({
 });
 globalThis.__scholarSetuPool = pool;
 
-function authorized(req) {
-  return Boolean(process.env.SCHOLARSETU_ADMIN_KEY) &&
-    req.headers.authorization === `Bearer ${process.env.SCHOLARSETU_ADMIN_KEY}`;
-}
-
 export default async function handler(req, res) {
-  if (!authorized(req)) return res.status(401).json({ error: "Unauthorized" });
+  const admin = await requireScholarSetuAdmin(req, res);
+  if (!admin) return;
   if (req.method === "GET") {
     try {
       const { rows } = await pool.query(
@@ -43,15 +40,15 @@ export default async function handler(req, res) {
     await client.query(
       `INSERT INTO public.scholarship_review_state
        (scholarship_id,status,reviewed_by,reviewed_at,note,updated_at)
-       VALUES ($1,$2,'admin',CASE WHEN $2='reviewed' THEN NOW() ELSE NULL END,$3,NOW())
+       VALUES ($1,$2,$4,CASE WHEN $2='reviewed' THEN NOW() ELSE NULL END,$3,NOW())
        ON CONFLICT (scholarship_id) DO UPDATE SET
        status=EXCLUDED.status, reviewed_by=EXCLUDED.reviewed_by,
        reviewed_at=EXCLUDED.reviewed_at, note=EXCLUDED.note, updated_at=NOW()`,
-      [id, action, note]
+      [id, action, note, admin.email]
     );
     await client.query(
-      "INSERT INTO public.scholarship_audit_log (scholarship_id,action,actor,changes) VALUES ($1,$2,'admin',$3::jsonb)",
-      [id, action === "reviewed" ? "reviewed" : "flagged_outdated", JSON.stringify({ note })]
+      "INSERT INTO public.scholarship_audit_log (scholarship_id,action,actor,changes) VALUES ($1,$2,$3,$4::jsonb)",
+      [id, action === "reviewed" ? "reviewed" : "flagged_outdated", admin.email, JSON.stringify({ note })]
     );
     await client.query("COMMIT");
     return res.status(200).json({ ok: true, id, status: action });
