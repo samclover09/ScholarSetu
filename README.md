@@ -2,11 +2,14 @@
 
 Student-first discovery website for scholarships and financial aid across India.
 
+## Live deployment
+- **Production website:** https://scholarsetu-sam-clover.vercel.app
+
 ## Run locally
 ```bash
 npm install
 npm run dev
-``
+```
 Production build: `npm run build`
 
 ## Phase 2 features
@@ -25,18 +28,28 @@ The starter catalogue contains central schemes and selected state scholarship po
 
 The matcher currently narrows the starter catalogue using region, education level and explicit community references in listing text. Income is collected as a profile input but is not yet used to make eligibility claims because scheme-specific income thresholds are not yet structured in the data. Missing data must never be interpreted as eligibility.
 
-## Phase 3: data quality and review workspace\n- Scholarship records now include structured academic-year, application-status, deadline, source URL, last-checked date, verification label and eligibility metadata fields.\n- Added additional AY 2026-27 opportunities surfaced on the National Scholarship Portal (NSP) listing. The NSP page currently lists several named schemes with student application closing dates of 31 December 2026; these records link to the live NSP catalogue and were checked on 4 December 2026. Dates and availability can change; re-check the portal before acting.\n- Added a review workspace with local status tracking and JSON export. It is a prototype: review actions are saved in the current browser only, are not protected by staff authentication, and do not update the public catalogue or a shared database. “Reviewed locally” is not a verification certification.\n- No automated scraping or background freshness job is active yet. The current workflow requires a human to check the provider notification.\n\n## Source used for current NSP records\n- National Scholarship Portal, All Scholarships (Academic Year 2026-27): https://scholarships.gov.in/All-Scholarships\n- NSP student guidance and OTR information: https://scholarships.gov.in/Students\n\n## Phase 4: PostgreSQL foundation
+## Phase 3: data quality and review workspace
+- Scholarship records now include structured academic-year, application-status, deadline, source URL, last-checked date, verification label and eligibility metadata fields.
+- Added additional AY 2026-27 opportunities surfaced on the National Scholarship Portal (NSP) listing. The NSP page currently lists several named schemes with student application closing dates of 31 December 2026; these records link to the live NSP catalogue and were checked on 4 December 2026. Dates and availability can change; re-check the portal before acting.
+- Added a review workspace with local status tracking and JSON export. It is a prototype: review actions are saved in the current browser only, are not protected by staff authentication, and do not update the public catalogue or a shared database. “Reviewed locally” is not a verification certification.
+- No automated scraping or background freshness job is active yet. The current workflow requires a human to check the provider notification.
+
+## Source used for current NSP records
+- National Scholarship Portal, All Scholarships (Academic Year 2026-27): https://scholarships.gov.in/All-Scholarships
+- NSP student guidance and OTR information: https://scholarships.gov.in/Students
+
+## Phase 4: PostgreSQL foundation
 - Provisioned a Neon PostgreSQL project through the Vercel integration in Singapore (AWS ap-southeast-1).
 - Added schema for scholarship records, review state and an audit log in `database/schema.sql`.
 - Added Vercel serverless API routes: `GET /api/scholarships` for public catalogue reads, `POST /api/admin/seed` for protected idempotent starter-catalogue seeding, and `GET/PATCH /api/admin/scholarships` for protected review operations.
 - The frontend now attempts to load the live catalogue from PostgreSQL and falls back to the bundled starter data if the API is unavailable.
-- Admin routes require the server-side `SCHOLARSETU_ADMIN_KEY` bearer secret. Keep it private. The current public data-review screen is still browser-local; a full authenticated admin sign-in and staff workflow remains to be connected and tested.
-- Database schema has been created. Initial catalogue seeding is a separate protected action; it is not considered complete until the admin seed endpoint reports inserted/total counts.
+- Admin routes require verified Neon Auth JWTs and only permit the verified administrator email configured in `SCHOLARSETU_ADMIN_EMAIL`.
+- The database contains the seeded scholarship catalogue. Admin review actions persist in PostgreSQL and are written to the audit log.
 - No automatic deadline scraping or official source verification job is active.
 
 ## Secure administrator authentication
 - Neon Managed Better Auth is enabled for the production branch with email/password and email verification codes.
-- The admin review API verifies Neon-issued JWTs against the branch JWKS and only permits the verified email configured in SCHOLARSETU_ADMIN_EMAIL.
+- The admin review API verifies Neon-issued JWTs against the branch JWKS and only permits the verified email configured in `SCHOLARSETU_ADMIN_EMAIL`.
 - The authorized admin can sign up, verify their email by OTP, sign in, and record review actions. These actions persist in PostgreSQL and are written to the audit log.
 - Public account registration is available through Neon Auth, but admin APIs deny every account except the configured, verified administrator.
 - Production SMTP currently uses Neon's shared sender; configure a dedicated SMTP provider before relying on this for a high-volume production service.
